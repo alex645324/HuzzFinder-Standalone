@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HuzzAI</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Arial, sans-serif; color: #202124; }
+  a { text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .data-tools { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center;
+                padding: 12px 24px; font-size: 14px; color: #5f6368; }
+  .data-tools button { cursor: pointer; padding: 7px 12px; border: 1px solid #dfe1e5;
+                       border-radius: 6px; background: #fff; color: #202124; }
+  .data-tools a { color: #1a0dab; }
+  .data-tools [role="status"] { margin: 0; }
+
+  /* ---------- home ---------- */
+  #home { display: flex; flex-direction: column; align-items: center; justify-content: center;
+          min-height: 78vh; padding: 0 16px; }
+  .logo { font-size: 92px; font-weight: 500; letter-spacing: -6px; margin-bottom: 24px; user-select: none; }
+  .logo span:nth-child(1){color:#4285F4} .logo span:nth-child(2){color:#EA4335}
+  .logo span:nth-child(3){color:#FBBC05} .logo span:nth-child(4){color:#4285F4}
+  .logo span:nth-child(5){color:#34A853} .logo span:nth-child(6){color:#EA4335}
+  .home-search { width: 100%; max-width: 580px; }
+  .sbox { display: flex; align-items: center; gap: 12px; border: 1px solid #dfe1e5; border-radius: 24px;
+          padding: 11px 18px; box-shadow: 0 1px 6px rgba(32,33,36,.12); }
+  .sbox:hover, .sbox:focus-within { box-shadow: 0 1px 8px rgba(32,33,36,.2); border-color: rgba(223,225,229,0); }
+  .sbox svg { flex: 0 0 auto; }
+  .sbox input { border: none; outline: none; font-size: 16px; width: 100%; background: transparent; }
+  .btns { display: flex; gap: 12px; justify-content: center; margin-top: 28px; }
+  .btns button { background: #f8f9fa; border: 1px solid #f8f9fa; border-radius: 4px; color: #3c4043;
+                 font-size: 14px; padding: 0 16px; height: 36px; cursor: pointer; }
+  .btns button:hover { border-color: #dadce0; box-shadow: 0 1px 1px rgba(0,0,0,.1); }
+
+  /* ---------- results ---------- */
+  #results { display: none; }
+  .topbar { display: flex; align-items: center; gap: 28px; padding: 18px 24px 0;
+            position: sticky; top: 0; background: #fff; flex-wrap: wrap; }
+  .mini-logo { font-size: 26px; font-weight: 500; letter-spacing: -2px; }
+  .mini-logo span:nth-child(1){color:#4285F4} .mini-logo span:nth-child(2){color:#EA4335}
+  .mini-logo span:nth-child(3){color:#FBBC05} .mini-logo span:nth-child(4){color:#4285F4}
+  .mini-logo span:nth-child(5){color:#34A853} .mini-logo span:nth-child(6){color:#EA4335}
+  .top-search { flex: 1; max-width: 640px; }
+  .top-search .sbox { padding: 8px 16px; }
+  .tabs { padding: 12px 0 0 198px; font-size: 13px; color: #5f6368; }
+  .stats { color: #70757a; font-size: 13px; padding: 14px 24px 6px 198px; }
+  .res-list { padding: 6px 24px 60px 198px; max-width: 760px; }
+  @media (max-width: 760px){ .tabs,.stats,.res-list{ padding-left: 24px; } }
+
+  .result { margin: 26px 0; }
+  .result .url { display: flex; align-items: center; gap: 8px; color: #202124; font-size: 14px; }
+  .result .url .fav { width: 96px; height: 96px; border-radius: 50%; background: #f1f3f4; display:flex;
+        align-items:center; justify-content:center; font-size: 36px; overflow: hidden; flex: 0 0 auto; }
+  .result .url img.fav { object-fit: cover; }
+  .result .url .crumb { line-height: 1.2; }
+  .result .url .crumb small { color: #5f6368; font-size: 12px; display: block; }
+  .result h3 { margin: 4px 0 2px; font-size: 20px; font-weight: 400; color: #1a0dab; }
+  .result h3 a { color: #1a0dab; }
+  .result .snippet { color: #4d5156; font-size: 14px; line-height: 1.58; }
+  .result .badge { display:inline-block; font-size: 11px; padding: 1px 7px; border-radius: 10px; margin-left: 6px;
+        vertical-align: middle; }
+  .badge.public { background:#e6f4ea; color:#137333; } .badge.private { background:#fce8e6; color:#c5221f; }
+
+  /* sitelinks (the follows we added) */
+  .sitelinks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 40px; margin: 12px 0 0; }
+  .sitelink a { color: #1a0dab; font-size: 16px; }
+  .sitelink p { margin: 1px 0 0; color: #4d5156; font-size: 13px; line-height: 1.4;
+        overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .nofollows { color: #70757a; font-size: 13px; font-style: italic; margin-top: 8px; }
+  .empty { color:#70757a; font-size:14px; padding:40px 0; }
+
+  /* ---------- terms popup ---------- */
+  .tc-overlay { position: fixed; inset: 0; background: rgba(32,33,36,.6); z-index: 1000;
+        display: none; align-items: center; justify-content: center; padding: 20px; }
+  .tc-card { background: #fff; max-width: 560px; width: 100%; border-radius: 14px;
+        box-shadow: 0 8px 40px rgba(0,0,0,.3); padding: 30px; }
+  .tc-card .tc-logo { font-size: 30px; font-weight: 500; letter-spacing: -2px; margin-bottom: 6px; }
+  .tc-logo span:nth-child(1){color:#4285F4} .tc-logo span:nth-child(2){color:#EA4335}
+  .tc-logo span:nth-child(3){color:#FBBC05} .tc-logo span:nth-child(4){color:#4285F4}
+  .tc-logo span:nth-child(5){color:#34A853} .tc-logo span:nth-child(6){color:#EA4335}
+  .tc-card h2 { margin: 6px 0 14px; font-size: 20px; }
+  .tc-body { max-height: 300px; overflow: auto; font-size: 13px; color: #444; line-height: 1.65;
+        border: 1px solid #eee; border-radius: 8px; padding: 16px; }
+  .tc-body ul { margin: 8px 0 0; padding-left: 18px; }
+  .tc-body li { margin-bottom: 7px; }
+  .tc-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px; }
+  .tc-actions button { border: none; border-radius: 6px; padding: 11px 20px; font-size: 14px; cursor: pointer; }
+  .tc-agree { background: #4285F4; color: #fff; } .tc-agree:hover { background: #3b78e7; }
+  .tc-decline { background: #f1f3f4; color: #3c4043; } .tc-decline:hover { background: #e8eaed; }
+</style>
+</head>
+<body>
+
+<!-- TERMS & CONDITIONS -->
+<div class="tc-overlay" id="tcOverlay">
+  <div class="tc-card">
+    <div class="tc-logo"><span>H</span><span>u</span><span>z</span><span>z</span><span>A</span><span>I</span></div>
+    <h2>Terms &amp; Conditions</h2>
+    <div class="tc-body">
+      <p>HuzzAI aggregates publicly available Instagram information for personal research. By clicking <b>I Agree</b> you confirm that you will:</p>
+      <ul>
+        <li>Use this tool <b>lawfully and ethically</b>, and only for legitimate personal or research purposes.</li>
+        <li><b>Not</b> use it for harassment, stalking, doxxing, intimidation, or contacting individuals without their consent.</li>
+        <li>Respect the <b>privacy</b> of every person listed and not redistribute their information or images.</li>
+        <li>Comply with <b>Instagram's Terms of Service</b> and all applicable privacy and data-protection laws.</li>
+        <li>Acknowledge that data may be <b>inaccurate or outdated</b>, and that all profile names, bios, and images remain the property of their respective owners.</li>
+      </ul>
+      <p>You are solely responsible for how you use any information shown here. If you do not agree, do not use HuzzAI.</p>
+    </div>
+    <div class="tc-actions">
+      <button class="tc-decline" onclick="declineTerms()">Decline</button>
+      <button class="tc-agree" onclick="acceptTerms()">I Agree</button>
+    </div>
+  </div>
+</div>
+
+<div class="data-tools">
+  <button id="importButton" type="button">Import profiles</button>
+  <input id="profileFile" type="file" accept=".csv,.json" hidden />
+  <a href="profiles-template.csv" download>Download CSV template</a>
+  <p id="importStatus" role="status"></p>
+</div>
+
+<!-- HOME -->
+<div id="home">
+  <div class="logo"><span>H</span><span>u</span><span>z</span><span>z</span><span>A</span><span>I</span></div>
+  <form class="home-search" onsubmit="return go(event,'homeInput')">
+    <div class="sbox">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="#9aa0a6"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 10-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1114 9.5 4.5 4.5 0 019.5 14z"/></svg>
+      <input id="homeInput" autocomplete="off" autofocus placeholder="Search a state, city, name, or @handle" />
+    </div>
+    <div class="btns">
+      <button type="submit">HuzzAI Search</button>
+      <button type="button" onclick="lucky()">I'm Feeling Lucky</button>
+    </div>
+  </form>
+</div>
+
+<!-- RESULTS -->
+<div id="results">
+  <div class="topbar">
+    <div class="mini-logo" onclick="goHome()" style="cursor:pointer"><span>H</span><span>u</span><span>z</span><span>z</span><span>A</span><span>I</span></div>
+    <form class="top-search" onsubmit="return go(event,'topInput')">
+      <div class="sbox">
+        <input id="topInput" autocomplete="off" placeholder="Search" />
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="#4285F4"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 10-.7.7l.27.28v.79l5 4.99L20.49 19zm-6 0A4.5 4.5 0 1114 9.5 4.5 4.5 0 019.5 14z"/></svg>
+      </div>
+    </form>
+  </div>
+  <div class="tabs">🔎 All&nbsp;&nbsp;&nbsp;👤 Accounts&nbsp;&nbsp;&nbsp;📍 Locations&nbsp;&nbsp;&nbsp;📷 Images</div>
+  <div class="stats" id="stats"></div>
+  <div class="res-list" id="resList"></div>
+</div>
+
+<script src="huzz-data.js"></script>
+<script src="huzz-import.js"></script>
+<script>
+  var DATA = HuzzImport.normalizeProfiles(window.HUZZ_DATA || []);
+  var profileFile = document.getElementById('profileFile');
+  var importButton = document.getElementById('importButton');
+  var importStatus = document.getElementById('importStatus');
+
+  function showProfileCount() {
+    importStatus.textContent = DATA.length
+      ? DATA.length + (DATA.length === 1 ? ' profile loaded' : ' profiles loaded')
+      : 'Import a CSV or JSON file to start searching.';
+  }
+
+  showProfileCount();
+  importButton.addEventListener('click', function () {
+    profileFile.click();
+  });
+  profileFile.addEventListener('change', async function () {
+    var file = profileFile.files[0];
+    if (!file) return;
+    importButton.disabled = true;
+    try {
+      DATA = HuzzImport.parse(await file.text(), file.name);
+      showProfileCount();
+      if (document.getElementById('results').style.display === 'block') {
+        render(document.getElementById('topInput').value);
+      }
+    } catch (error) {
+      importStatus.textContent = 'Import failed. ' + error.message;
+    } finally {
+      profileFile.value = '';
+      importButton.disabled = false;
+    }
+  });
+
+  function esc(s){ return (s||'').replace(/[&<>"]/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+  function igUrl(h){ return 'https://www.instagram.com/' + encodeURIComponent(h) + '/'; }
+
+  // Filler words to ignore so natural queries ("find me some new york girls")
+  // reduce to their meaningful terms ("new york").
+  var STOP = {find:1,me:1,my:1,some:1,a:1,an:1,the:1,show:1,get:1,give:1,please:1,
+    girl:1,girls:1,woman:1,women:1,huzz:1,huzzes:1,baddie:1,baddies:1,
+    i:1,want:1,looking:1,look:1,need:1,any:1,people:1,person:1,account:1,accounts:1,
+    in:1,on:1,at:1,near:1,from:1,of:1,for:1,with:1,and:1,to:1,that:1,who:1,
+    are:1,is:1,live:1,living:1,located:1,based:1,around:1,some1:1};
+
+  function tokenize(q){
+    var raw = q.toLowerCase().split(/\s+/).map(function(t){ return t.replace(/^@/, ''); }).filter(Boolean);
+    var kept = raw.filter(function(t){ return !STOP[t]; });
+    return kept.length ? kept : raw; // if everything was filler, fall back to raw
+  }
+
+  function matches(src, tokens){
+    var hay = [src.handle, src.name, src.bio, src.status, src.notes]
+      .concat(src.found.map(function(f){ return f.handle + ' ' + f.name + ' ' + f.bio; }))
+      .join(' ').toLowerCase();
+    return tokens.every(function(t){ return hay.indexOf(t) !== -1; });
+  }
+
+  function render(q){
+    q = (q||'').trim();
+    var tokens = q ? tokenize(q) : [];
+    var hits = tokens.length ? DATA.filter(function(s){ return matches(s, tokens); }) : DATA.slice();
+    document.getElementById('stats').textContent =
+      'About ' + hits.length + ' result' + (hits.length===1?'':'s') + ' for "' + q + '"';
+
+    if (!DATA.length) {
+      document.getElementById('resList').innerHTML =
+        '<div class="empty">Import a profile file to start searching.</div>';
+      return;
+    }
+    if (!hits.length){
+      document.getElementById('resList').innerHTML =
+        '<div class="empty">No accounts in the sheet match <b>' + esc(q) + '</b>.</div>';
+      return;
+    }
+
+    var html = hits.map(function(s){
+      var statusBadge = s.status ? '<span class="badge '+esc(s.status)+'">'+esc(s.status)+'</span>' : '';
+      var meta = [s.notes].filter(Boolean).join(' · ');
+
+      var sitelinks;
+      if (s.found.length){
+        sitelinks = '<div class="sitelinks">' + s.found.map(function(f){
+          var title = f.name ? esc(f.name) + ' (@' + esc(f.handle) + ')' : '@' + esc(f.handle);
+          return '<div class="sitelink"><a href="'+igUrl(f.handle)+'" target="_blank" rel="noopener">'+title+'</a>'
+               + '<p>'+esc(f.bio || 'on Instagram')+'</p></div>';
+        }).join('') + '</div>';
+      } else {
+        sitelinks = '<div class="nofollows">No related profiles added.</div>';
+      }
+
+      var fav = s.pic
+        ? '<img class="fav" src="'+esc(s.pic)+'" alt="" onerror="this.outerHTML=\'<div class=\\\'fav\\\'>📸</div>\'">'
+        : '<div class="fav">📸</div>';
+
+      return '<div class="result">'
+        + '<div class="url">'+fav+'<div class="crumb">@'+esc(s.handle)
+        +   '<small>instagram.com › '+esc(s.handle)+'</small></div></div>'
+        + '<h3><a href="'+igUrl(s.handle)+'" target="_blank" rel="noopener">'
+        +   (s.name ? esc(s.name)+' (@'+esc(s.handle)+')' : '@'+esc(s.handle)) + '</a>'+statusBadge+'</h3>'
+        + '<div class="snippet">'+esc(s.bio || 'Instagram profile.')
+        +   (meta ? ' <span style="color:#70757a">— '+esc(meta)+'</span>' : '')+'</div>'
+        + sitelinks
+        + '</div>';
+    }).join('');
+    document.getElementById('resList').innerHTML = html;
+  }
+
+  function showResults(q){
+    document.getElementById('home').style.display = 'none';
+    document.getElementById('results').style.display = 'block';
+    document.getElementById('topInput').value = q;
+    render(q);
+    location.hash = encodeURIComponent(q);
+  }
+
+  function goHome(){
+    document.getElementById('results').style.display = 'none';
+    document.getElementById('home').style.display = 'flex';
+    document.getElementById('homeInput').value = '';
+    document.getElementById('topInput').value = '';
+    location.hash = '';
+    document.getElementById('homeInput').focus();
+  }
+
+  function go(e, id){
+    e.preventDefault();
+    var q = document.getElementById(id).value;
+    if (q.trim()) showResults(q);
+    return false;
+  }
+  function lucky(){
+    var q = document.getElementById('homeInput').value.trim();
+    var pool = q ? DATA.filter(function(s){ return matches(s, tokenize(q)); }) : DATA;
+    if (pool.length) window.open(igUrl(pool[0].handle), '_blank', 'noopener');
+    else showResults(q);
+  }
+
+  function acceptTerms(){
+    sessionStorage.setItem('huzz_tc', '1');
+    document.getElementById('tcOverlay').style.display = 'none';
+  }
+  function declineTerms(){
+    document.getElementById('tcOverlay').innerHTML =
+      '<div style="color:#fff;font-size:18px;text-align:center;max-width:420px;line-height:1.6">'
+      + 'You must accept the Terms &amp; Conditions to use HuzzAI.</div>';
+  }
+
+  // deep-link support: #query
+  window.addEventListener('load', function(){
+    if (!sessionStorage.getItem('huzz_tc')){
+      document.getElementById('tcOverlay').style.display = 'flex';
+    }
+    if (location.hash.length > 1){ showResults(decodeURIComponent(location.hash.slice(1))); }
+  });
+</script>
+</body>
+</html>
